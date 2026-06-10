@@ -1,0 +1,33 @@
+{
+  "name": "performance-testing-suite",
+  "version": "1.0.0",
+  "description": "Suite de performance nível sênior com k6, detecção estatística de regressão, error budgets e observabilidade Grafana.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "smoke": "k6 run tests/smoke/smoke.js",
+    "load": "k6 run tests/load/api-load.js",
+    "stress": "k6 run tests/stress/stress.js",
+    "spike": "k6 run tests/spike/spike.js",
+    "soak": "k6 run tests/soak/soak.js",
+    "browser": "k6 run tests/browser/web-vitals.js",
+    "chaos": "k6 run tests/chaos/chaos-with-failures.js",
+    "compare": "node scripts/compare-runs.js",
+    "anomaly": "node scripts/anomaly-detection.js",
+    "capacity": "node scripts/capacity-planning.js",
+    "error-budget": "node scripts/error-budget-check.js",
+    "pr-comment": "node scripts/pr-comment.js",
+    "apdex": "node scripts/apdex.js",
+    "baseline:update": "node scripts/update-baseline.js",
+    "threshold:auto": "node scripts/threshold-from-baseline.js",
+    "mock:start": "node mock-target/server.js",
+    "test": "node --test \"scripts/__tests__/*.test.js\"",
+    "test:unit": "node --test \"scripts/__tests__/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/k6": "^0.49.0"
+  }
+}

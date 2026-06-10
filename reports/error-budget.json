@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-05-26T04:32:00.705Z",
+  "service": "shop-api",
+  "window_days": 30,
+  "results": [
+    {
+      "slo": "products-availability",
+      "objective": 0.9995,
+      "observed_error_rate": 0.004694835680751174,
+      "error_budget": 0.0004999999999999449,
+      "burn_rate": 9.389671361503382,
+      "alerts_triggered": [
+        {
+          "burn_rate": 6,
+          "window": "6h",
+          "severity": "page"
+        },
+        {
+          "burn_rate": 1,
+          "window": "24h",
+          "severity": "ticket"
+        }
+      ],
+      "latency_summary": null
+    },
+    {
+      "slo": "products-latency",
+      "objective": 0.99,
+      "observed_error_rate": 0.0017764243116355793,
+      "error_budget": 0.010000000000000009,
+      "burn_rate": 0.17764243116355777,
+      "alerts_triggered": [],
+      "latency_summary": {
+        "count": 63048,
+        "min": 14.830758704707021,
+        "max": 478.8528403879775,
+        "mean": 88.589674380026,
+        "p50": 80.84845008229057,
+        "p90": 137.96316041766093,
+        "p95": 161.32207386843808,
+        "p99": 222.48197913776903
+      }
+    },
+    {
+      "slo": "checkout-availability",
+      "objective": 0.999,
+      "observed_error_rate": 0.0051225470880290015,
+      "error_budget": 0.0010000000000000009,
+      "burn_rate": 5.1225470880289965,
+      "alerts_triggered": [],
+      "latency_summary": null
+    },
+    {
+      "slo": "checkout-latency",
+      "objective": 0.95,
+      "observed_error_rate": 0.04673339112617227,
+      "error_budget": 0.050000000000000044,
+      "burn_rate": 0.9346678225234446,
+      "alerts_triggered": [],
+      "latency_summary": {
+        "count": 12689,
+        "min": 94.94319244920607,
+        "max": 2979.393032010432,
+        "mean": 648.1498069877574,
+        "p50": 589.9484821994453,
+        "p90": 1007.8778620738653,
+        "p95": 1179.4788481240555,
+        "p99": 1629.8379397096983
+      }
+    },
+    {
+      "slo": "auth-availability",
+      "skipped": true,
+      "reason": "sem dados"
+    }
+  ],
+  "breached_count": 1
+}

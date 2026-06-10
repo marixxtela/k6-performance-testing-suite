@@ -1,0 +1,62 @@
+name: perf-smoke
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: perf-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke + statistical comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sobe o mock target
+        run: |
+          node mock-target/server.js &
+          for i in {1..20}; do
+            curl -fs http://localhost:8080/api/products >/dev/null && break || sleep 1
+          done
+
+      - name: Roda smoke k6
+        uses: grafana/run-k6-action@v1
+        with:
+          path: tests/smoke/smoke.js
+          flags: --out json=reports/raw/smoke.json --tag run_id=${{ github.run_id }}
+
+      - name: Comparação estatística vs baseline
+        if: hashFiles('baselines/dev-baseline.json') != ''
+        run: node scripts/compare-runs.js --current reports/raw/smoke.json --baseline baselines/dev-baseline.json
+
+      - name: APDEX
+        run: node scripts/apdex.js --input reports/raw/smoke.json
+
+      - name: Scan de anomalia
+        run: node scripts/anomaly-detection.js --input reports/raw/smoke.json --bucket 10 || true
+
+      - name: Renderiza + posta comentário no PR
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-comment.js --current reports/raw/smoke.json --post true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-report
+          path: reports/
+          retention-days: 14

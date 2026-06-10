@@ -1,0 +1,107 @@
+{
+  "title": "SLO & Error Budget",
+  "uid": "k6-slo",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "tags": ["slo", "sre", "error-budget"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Disponibilidade — products",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.995 },
+              { "color": "green", "value": 0.9995 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") FROM \"slo_good_availability\" WHERE $timeFilter AND \"slo\" = 'products'" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "SLI de latência — products",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") FROM \"slo_good_latency\" WHERE $timeFilter AND \"slo\" = 'products'" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Disponibilidade — checkout",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") FROM \"slo_good_availability\" WHERE $timeFilter AND \"slo\" = 'checkout'" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Burn rate (1h)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "orange", "value": 6 },
+              { "color": "red", "value": 14.4 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        { "refId": "A", "query": "SELECT max(\"value\") FROM \"slo_error_budget_burn\" WHERE time > now() - 1h" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Burn rate do error budget no tempo",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT max(\"value\") FROM \"slo_error_budget_burn\" WHERE $timeFilter GROUP BY time(30s), \"slo\" fill(none)" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Respostas lentas (contagem)",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT sum(\"value\") FROM \"slow_responses\" WHERE $timeFilter GROUP BY time(30s), \"endpoint\" fill(0)" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Taxa de erro de negócio por endpoint",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") FROM \"business_error_rate\" WHERE $timeFilter GROUP BY time(30s), \"endpoint\" fill(0)" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "title": "k6 — Técnico (latência, throughput, erros)",
+  "uid": "k6-technical",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "tags": ["k6", "performance"],
+  "templating": {
+    "list": [
+      {
+        "name": "test_type",
+        "type": "query",
+        "datasource": "InfluxDB-k6",
+        "query": "SHOW TAG VALUES FROM \"http_req_duration\" WITH KEY = \"test_type\"",
+        "includeAll": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      },
+      {
+        "name": "endpoint",
+        "type": "query",
+        "datasource": "InfluxDB-k6",
+        "query": "SHOW TAG VALUES FROM \"http_req_duration\" WITH KEY = \"endpoint\"",
+        "includeAll": true,
+        "multi": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Requests por segundo",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"value\") FROM \"http_reqs\" WHERE $timeFilter AND \"test_type\" =~ /^$test_type$/ GROUP BY time(10s) fill(0)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Latência p50 / p95 / p99 (ms)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "p50", "query": "SELECT percentile(\"value\", 50) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time(10s) fill(none)" },
+        { "refId": "p95", "query": "SELECT percentile(\"value\", 95) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time(10s) fill(none)" },
+        { "refId": "p99", "query": "SELECT percentile(\"value\", 99) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time(10s) fill(none)" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Taxa de erro",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") FROM \"http_req_failed\" WHERE $timeFilter GROUP BY time(10s) fill(0)" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latência por endpoint (p95)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT percentile(\"value\", 95) FROM \"http_req_duration\" WHERE $timeFilter AND \"endpoint\" =~ /^$endpoint$/ GROUP BY time(10s), \"endpoint\" fill(none)" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "VUs ativos",
+      "gridPos": { "x": 0, "y": 16, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT last(\"value\") FROM \"vus\" WHERE $timeFilter" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Iterações/s",
+      "gridPos": { "x": 6, "y": 16, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT non_negative_derivative(last(\"value\"), 1s) FROM \"iterations\" WHERE $timeFilter GROUP BY time(10s)" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Dados enviados / recebidos (B/s)",
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "in", "query": "SELECT non_negative_derivative(last(\"value\"), 1s) FROM \"data_received\" WHERE $timeFilter GROUP BY time(10s)" },
+        { "refId": "out", "query": "SELECT non_negative_derivative(last(\"value\"), 1s) FROM \"data_sent\" WHERE $timeFilter GROUP BY time(10s)" }
+      ]
+    }
+  ]
+}

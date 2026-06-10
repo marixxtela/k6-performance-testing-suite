@@ -1,0 +1,51 @@
+name: perf-compare
+
+on:
+  workflow_run:
+    workflows: ["perf-nightly"]
+    types: [completed]
+
+jobs:
+  compare:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Baixa artifacts do nightly mais recente
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-reports
+          path: reports/
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comparação vs baseline
+        run: node scripts/compare-runs.js --current reports/raw/load.json --baseline baselines/staging-baseline.json
+
+      - name: Abre issue em caso de regressão
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('reports/comparison.json', 'utf8'));
+            const body = ['## Regressão detectada no nightly', '',
+              '| métrica | p95 atual | p95 baseline | Δ% | p-valor |',
+              '| --- | --- | --- | --- | --- |',
+              ...report.regressions.map(r =>
+                `| \`${r.key}\` | ${r.current.p95.toFixed(0)} | ${r.baseline_p95.toFixed(0)} | ${(r.relative_delta*100).toFixed(1)}% | ${r.welch.p.toExponential(2)} |`
+              ),
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `regressão de perf em ${new Date().toISOString().slice(0,10)}`,
+              body,
+              labels: ['performance', 'regression'],
+            });

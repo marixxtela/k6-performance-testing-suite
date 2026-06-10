@@ -1,0 +1,42 @@
+name: perf-baseline-refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 1 * *'   # dia 1 de cada mês
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Sobe o mock target
+        run: |
+          node mock-target/server.js &
+          for i in {1..20}; do
+            curl -fs http://localhost:8080/api/products >/dev/null && break || sleep 1
+          done
+
+      - name: Captura novo run de baseline
+        uses: grafana/run-k6-action@v1
+        with:
+          path: tests/load/api-load.js
+          flags: --out json=reports/raw/load.json
+
+      - name: Promove com trava de segurança
+        run: node scripts/update-baseline.js --current reports/raw/load.json --target baselines/dev-baseline.json --max-regression 0.05
+
+      - name: Abre PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: 'chore(perf): refresh do baseline'
+          title: 'chore(perf): refresh do baseline'
+          body: 'Refresh automático do baseline. Compare antes de mergear.'
+          branch: perf/refresh-baseline
+          base: main

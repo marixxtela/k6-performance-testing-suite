@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-04-01T02:13:55Z",
+  "source_run": "staging-load-2026-04-01",
+  "samples": {
+    "http_req_duration": {
+      "values": [],
+      "summary": { "count": 0, "min": 10, "max": 1600, "mean": 168, "p50": 138, "p90": 295, "p95": 380, "p99": 820 }
+    },
+    "http_req_duration{endpoint=products}": {
+      "values": [],
+      "summary": { "count": 0, "min": 6, "max": 600, "mean": 72, "p50": 64, "p90": 138, "p95": 185, "p99": 360 }
+    },
+    "http_req_duration{endpoint=checkout}": {
+      "values": [],
+      "summary": { "count": 0, "min": 180, "max": 3800, "mean": 620, "p50": 540, "p90": 1000, "p95": 1250, "p99": 2200 }
+    },
+    "http_req_failed": {
+      "values": [],
+      "summary": { "count": 0, "mean": 0.002, "p95": 0, "p99": 1 }
+    }
+  }
+}

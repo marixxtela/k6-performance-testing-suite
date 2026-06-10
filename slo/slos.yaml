@@ -1,0 +1,66 @@
+version: 1
+window_days: 30
+service: shop-api
+
+slos:
+  - name: products-availability
+    objective: 0.9995
+    metric: availability
+    endpoint: products
+    description: GET /api/products e GET /api/products/:id retornam não-5xx
+    alerts:
+      - burn_rate: 14.4
+        window: 1h
+        severity: page
+      - burn_rate: 6
+        window: 6h
+        severity: page
+      - burn_rate: 1
+        window: 24h
+        severity: ticket
+
+  - name: products-latency
+    objective: 0.99
+    metric: latency
+    endpoint: products
+    threshold_ms: 300
+    description: 99% das leituras de produto abaixo de 300ms
+    alerts:
+      - burn_rate: 14.4
+        window: 1h
+        severity: page
+
+  - name: checkout-availability
+    objective: 0.999
+    metric: availability
+    endpoint: checkout
+    description: POST /api/checkout retorna 2xx
+    alerts:
+      - burn_rate: 14.4
+        window: 1h
+        severity: page
+      - burn_rate: 6
+        window: 6h
+        severity: page
+
+  - name: checkout-latency
+    objective: 0.95
+    metric: latency
+    endpoint: checkout
+    threshold_ms: 1200
+    description: 95% dos checkouts completam abaixo de 1,2s
+    alerts:
+      - burn_rate: 6
+        window: 6h
+        severity: page
+
+  - name: auth-availability
+    objective: 0.9999
+    metric: availability
+    endpoint: auth
+    threshold_ms: null
+    description: endpoints de auth essencialmente nunca falham
+    alerts:
+      - burn_rate: 14.4
+        window: 1h
+        severity: page

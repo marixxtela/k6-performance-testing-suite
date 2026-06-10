@@ -1,0 +1,46 @@
+name: perf-soak
+
+on:
+  schedule:
+    - cron: '0 22 * * 5'   # Sexta 22:00 UTC — entra no fim de semana
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: Duração do soak (ex. 4h, 8h)
+        default: '4h'
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Sobe o mock target
+        run: |
+          node mock-target/server.js &
+          for i in {1..30}; do
+            curl -fs http://localhost:8080/api/products >/dev/null && break || sleep 1
+          done
+
+      - name: Soak
+        uses: grafana/run-k6-action@v1
+        env:
+          SOAK_DURATION: ${{ inputs.duration || '4h' }}
+        with:
+          path: tests/soak/soak.js
+          flags: --out json=reports/raw/soak.json
+
+      - name: Scan de anomalia
+        run: node scripts/anomaly-detection.js --input reports/raw/soak.json --bucket 300
+
+      - name: Planejamento de capacidade
+        run: node scripts/capacity-planning.js --input reports/raw/soak.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soak-report
+          path: reports/
+          retention-days: 60

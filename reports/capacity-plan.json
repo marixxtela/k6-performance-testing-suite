@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-05-26T04:31:52.415Z",
+  "input": "reports/raw/load.json",
+  "elapsed_seconds": 898.7,
+  "total_requests": 100800,
+  "throughput_rps": 112.16,
+  "latency_ms": {
+    "count": 100800,
+    "min": 14.830758704707021,
+    "max": 2979.393032010432,
+    "mean": 173.29658800693414,
+    "p50": 100.10203599152464,
+    "p90": 431.769579465227,
+    "p95": 657.8644012190324,
+    "p99": 1065.7035565393605
+  },
+  "avg_residence_time_ms": 173.29658800693414,
+  "little_law": {
+    "formula": "L = λ * W",
+    "L_concurrent_requests": 19.44,
+    "lambda_rps": 112.16,
+    "W_seconds": 0.1733
+  },
+  "slo_p95_ms": 500,
+  "sustainable_rps_at_slo": null,
+  "headroom_pct": null,
+  "target_rps": 200,
+  "vus_for_target": 643,
+  "method": "Lei de Little + regressão de p95 por bucket"
+}

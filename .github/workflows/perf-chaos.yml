@@ -1,0 +1,39 @@
+name: perf-chaos
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'   # Segunda de manhã
+  workflow_dispatch:
+
+jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Sobe mock target + Toxiproxy
+        run: |
+          docker compose -f docker/docker-compose.yml -f docker/docker-compose.chaos.yml up -d mock-target toxiproxy
+          for i in {1..30}; do
+            curl -fs http://localhost:8474/version >/dev/null && break || sleep 1
+          done
+
+      - name: Teste de chaos
+        env:
+          BASE_URL: http://localhost:9080
+          TOXIPROXY_HOST: localhost:8474
+        run: |
+          curl -s http://localhost:8474/proxies | jq .
+          npx k6 run tests/chaos/chaos-with-failures.js --out json=reports/raw/chaos.json
+
+      - name: Scan de anomalia
+        run: node scripts/anomaly-detection.js --input reports/raw/chaos.json --bucket 15 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chaos-report
+          path: reports/
+          retention-days: 30

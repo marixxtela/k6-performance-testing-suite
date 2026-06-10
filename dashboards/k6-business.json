@@ -1,0 +1,84 @@
+{
+  "title": "k6 — KPIs de Negócio",
+  "uid": "k6-business",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "tags": ["k6", "business"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Checkouts completados",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT sum(\"value\") FROM \"business_checkouts_completed\" WHERE $timeFilter" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Checkouts abandonados",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT sum(\"value\") FROM \"business_checkouts_abandoned\" WHERE $timeFilter" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Taxa de conversão (%)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(\"value\") * 100 FROM \"business_conversion_rate\" WHERE $timeFilter" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Throughput de receita",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT sum(\"value\") FROM \"business_revenue_per_iteration\" WHERE $timeFilter" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Distribuição do valor do carrinho (p50/p95)",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "p50", "query": "SELECT percentile(\"value\", 50) FROM \"business_cart_value\" WHERE $timeFilter GROUP BY time(30s)" },
+        { "refId": "p95", "query": "SELECT percentile(\"value\", 95) FROM \"business_cart_value\" WHERE $timeFilter GROUP BY time(30s)" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Componentes do APDEX",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "sat", "query": "SELECT sum(\"value\") FROM \"apdex_satisfied\" WHERE $timeFilter GROUP BY time(30s) fill(0)" },
+        { "refId": "tol", "query": "SELECT sum(\"value\") FROM \"apdex_tolerating\" WHERE $timeFilter GROUP BY time(30s) fill(0)" },
+        { "refId": "fru", "query": "SELECT sum(\"value\") FROM \"apdex_frustrated\" WHERE $timeFilter GROUP BY time(30s) fill(0)" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Produtos visualizados",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 6 },
+      "datasource": "InfluxDB-k6",
+      "targets": [
+        { "refId": "A", "query": "SELECT sum(\"value\") FROM \"business_products_viewed\" WHERE $timeFilter GROUP BY time(30s) fill(0)" }
+      ]
+    }
+  ]
+}

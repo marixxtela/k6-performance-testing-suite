@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: influxdb
+  namespace: perf
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: influxdb } }
+  template:
+    metadata: { labels: { app: influxdb } }
+    spec:
+      containers:
+        - name: influxdb
+          image: influxdb:1.8
+          env:
+            - { name: INFLUXDB_DB, value: k6 }
+          ports: [{ containerPort: 8086 }]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/influxdb }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: influx-data }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: influx-data, namespace: perf }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 20Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: influxdb, namespace: perf }
+spec:
+  selector: { app: influxdb }
+  ports: [{ port: 8086, targetPort: 8086 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: grafana, namespace: perf }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: grafana } }
+  template:
+    metadata: { labels: { app: grafana } }
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:latest
+          ports: [{ containerPort: 3000 }]
+          env:
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Admin }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: grafana, namespace: perf }
+spec:
+  selector: { app: grafana }
+  ports: [{ port: 3000, targetPort: 3000 }]
+  type: ClusterIP

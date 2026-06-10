@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+reports/html/*.html
+reports/junit/*.xml
+reports/raw/*.json
+!reports/**/.gitkeep
+*.log
+.DS_Store
+coverage/
+.idea/
+.vscode/

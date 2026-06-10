@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: perf
+---
+# Instale o k6 operator antes:
+#   kubectl apply -f https://raw.githubusercontent.com/grafana/k6-operator/main/bundle.yaml
+# Este manifesto sobe um run k6 distribuído em N pods, cada um com uma fatia dos VUs.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-scripts
+  namespace: perf
+data:
+  load.js: |
+    // Runs distribuídos normalmente referenciam o script via checkout do Git ou imagem com o script embutido.
+    // Pra demo, este script pequeno inline; troque pela suite via ConfigMap ou PVC.
+    import http from 'k6/http';
+    import { sleep } from 'k6';
+    export const options = {
+      scenarios: {
+        ramp: {
+          executor: 'ramping-arrival-rate',
+          startRate: 100,
+          timeUnit: '1s',
+          preAllocatedVUs: 200,
+          maxVUs: 2000,
+          stages: [
+            { duration: '2m', target: 1000 },
+            { duration: '10m', target: 5000 },
+            { duration: '2m', target: 0 },
+          ],
+        },
+      },
+    };
+    export default function () {
+      http.get(__ENV.BASE_URL + '/api/products');
+      sleep(0.1);
+    }
+---
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: distributed-load
+  namespace: perf
+spec:
+  parallelism: 8
+  script:
+    configMap:
+      name: k6-scripts
+      file: load.js
+  arguments: --out influxdb=http://influxdb.perf.svc:8086/k6
+  runner:
+    env:
+      - name: BASE_URL
+        value: http://shop-api.shop.svc.cluster.local
+      - name: RUN_ID
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.name
+    resources:
+      requests:
+        cpu: 1
+        memory: 1Gi
+      limits:
+        cpu: 2
+        memory: 2Gi

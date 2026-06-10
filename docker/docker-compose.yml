@@ -1,0 +1,75 @@
+version: '3.9'
+
+services:
+  mock-target:
+    build: ../mock-target
+    container_name: perf-mock-target
+    environment:
+      - PORT=8080
+      - MOCK_FAIL_RATE=${MOCK_FAIL_RATE:-0.005}
+      - MOCK_STALL_RATE=${MOCK_STALL_RATE:-0.001}
+    ports:
+      - "8080:8080"
+    networks: [perf]
+
+  influxdb:
+    image: influxdb:1.8
+    container_name: perf-influx
+    environment:
+      - INFLUXDB_DB=k6
+      - INFLUXDB_HTTP_FLUX_ENABLED=true
+    ports: ["8086:8086"]
+    volumes:
+      - influx-data:/var/lib/influxdb
+    networks: [perf]
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: perf-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    networks: [perf]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: perf-grafana
+    ports: ["3001:3000"]
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/k6-technical.json
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ../dashboards:/var/lib/grafana/dashboards
+      - grafana-data:/var/lib/grafana
+    depends_on: [influxdb, prometheus]
+    networks: [perf]
+
+  k6:
+    image: grafana/k6:latest
+    container_name: perf-k6
+    environment:
+      - K6_OUT=influxdb=http://influxdb:8086/k6
+      - BASE_URL=http://mock-target:8080
+      - ENV=dev
+    volumes:
+      - ../:/scripts
+    depends_on: [influxdb, mock-target]
+    networks: [perf]
+    entrypoint: ["k6"]
+    command: ["run", "/scripts/tests/smoke/smoke.js"]
+
+volumes:
+  influx-data:
+  grafana-data:
+  prom-data:
+
+networks:
+  perf:
+    name: perf-net

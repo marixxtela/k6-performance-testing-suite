@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-04-01T02:13:55Z",
+  "source_run": "reports/raw/load.json",
+  "notes": "Initial synthetic baseline. Replace with a real run via `make baseline-update` once the SUT is wired.",
+  "samples": {
+    "http_req_duration": {
+      "values": [],
+      "summary": { "count": 0, "min": 12, "max": 1850, "mean": 184.3, "p50": 152, "p90": 320, "p95": 412, "p99": 880 }
+    },
+    "http_req_duration{endpoint=products}": {
+      "values": [],
+      "summary": { "count": 0, "min": 8, "max": 720, "mean": 84.2, "p50": 72, "p90": 160, "p95": 215, "p99": 420 }
+    },
+    "http_req_duration{endpoint=checkout}": {
+      "values": [],
+      "summary": { "count": 0, "min": 220, "max": 4200, "mean": 685, "p50": 600, "p90": 1100, "p95": 1380, "p99": 2400 }
+    },
+    "http_req_duration{endpoint=cart}": {
+      "values": [],
+      "summary": { "count": 0, "min": 40, "max": 1500, "mean": 145, "p50": 120, "p90": 280, "p95": 380, "p99": 720 }
+    },
+    "http_req_failed": {
+      "values": [],
+      "summary": { "count": 0, "mean": 0.005, "p95": 0, "p99": 1 }
+    },
+    "iteration_duration": {
+      "values": [],
+      "summary": { "count": 0, "min": 1000, "max": 18000, "mean": 4200, "p50": 3800, "p90": 7500, "p95": 9200, "p99": 14000 }
+    },
+    "http_reqs": {
+      "values": [],
+      "summary": { "count": 0, "mean": 1, "p95": 1, "p99": 1 }
+    }
+  }
+}

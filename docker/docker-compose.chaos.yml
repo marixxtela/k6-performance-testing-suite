@@ -1,0 +1,19 @@
+version: '3.9'
+
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.7.0
+    container_name: perf-toxiproxy
+    ports:
+      - "8474:8474"
+      - "9080:9080"
+    command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
+    volumes:
+      - ./toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    networks: [perf]
+    depends_on: [mock-target]
+
+  mock-target:
+    environment:
+      - MOCK_FAIL_RATE=0.02
+      - MOCK_STALL_RATE=0.01

@@ -1,0 +1,74 @@
+name: perf-nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sobe a stack completa
+        run: docker compose -f docker/docker-compose.yml up -d influxdb grafana prometheus mock-target
+
+      - name: Espera a stack subir
+        run: |
+          for i in {1..30}; do
+            curl -fs http://localhost:8080/api/products >/dev/null && break || sleep 2
+          done
+
+      - name: Smoke (gate)
+        run: docker compose -f docker/docker-compose.yml run --rm k6 run /scripts/tests/smoke/smoke.js
+
+      - name: Load
+        run: docker compose -f docker/docker-compose.yml run --rm k6 run /scripts/tests/load/api-load.js --out json=/scripts/reports/raw/load.json
+
+      - name: Stress
+        run: docker compose -f docker/docker-compose.yml run --rm k6 run /scripts/tests/stress/stress.js --out json=/scripts/reports/raw/stress.json
+
+      - name: Spike
+        run: docker compose -f docker/docker-compose.yml run --rm k6 run /scripts/tests/spike/spike.js --out json=/scripts/reports/raw/spike.json
+
+      - name: Comparação estatística
+        run: node scripts/compare-runs.js --current reports/raw/load.json --baseline baselines/dev-baseline.json
+
+      - name: APDEX
+        run: node scripts/apdex.js --input reports/raw/load.json
+
+      - name: Planejamento de capacidade
+        run: node scripts/capacity-planning.js --input reports/raw/load.json
+
+      - name: Detecção de anomalia
+        run: node scripts/anomaly-detection.js --input reports/raw/load.json
+
+      - name: Error budget
+        run: node scripts/error-budget-check.js --slo slo/slos.yaml --input reports/raw/load.json || true
+
+      - name: Publica relatório
+        run: ./scripts/publish-report.sh public
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - uses: actions/deploy-pages@v4
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-reports
+          path: reports/
+          retention-days: 30
